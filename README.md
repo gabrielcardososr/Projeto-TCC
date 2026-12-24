@@ -19,7 +19,7 @@ flowchart LR
 1. O Python lê o arquivo WAV, junta os canais e divide o sinal em janelas de tempo.
 2. Em cada janela, a FFT mostra qual frequência tem a maior amplitude.
 3. As frequências são gravadas em `frequencias.csv`, que liga as duas linguagens.
-4. O Java compara cada frequência com os limites de 74 notas e mostra o nome e a oitava.
+4. O Java calcula a nota mais próxima de cada frequência, pela distância em semitons até o Lá de 440 Hz, e mostra o nome e a oitava.
 
 ## Como executar
 
