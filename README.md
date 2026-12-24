@@ -39,7 +39,7 @@ Saída do exemplo, uma linha por janela:
 
 | Janela | Frequência | Nota |
 |---|---|---|
-| 1 | 54 Hz | Lá 2 (ruído do ataque da corda) |
+| 1 | 54 Hz | Lá 2 (início da gravação, antes de a nota se firmar) |
 | 2 a 5 | 196 Hz | Sol 4 |
 
 A numeração das oitavas segue a monografia, em que o Lá de 440 Hz é o "Lá 5". Na notação científica, ele é o Lá 4.
