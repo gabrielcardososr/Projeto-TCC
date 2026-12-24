@@ -88,6 +88,16 @@ O repositório tem 15 gravações de uma nota só, com a nota e a frequência no
 | `NoteFrequency.java` | Converte frequência em nota e oitava |
 | `index.html` | Página para gravar ou enviar um áudio e ver as notas |
 | `audios/` | Gravações usadas nos testes |
+| `testes/` | Programas que repetem os testes da monografia |
+
+Para repetir os testes, é preciso ter também o Node.js:
+
+```
+pip install -r requirements.txt librosa
+python testes/gera_sinais.py
+node testes/interface.js
+python testes/resumo.py
+```
 
 ## Autores
 
