@@ -6,7 +6,20 @@ Protótipo que lê a gravação de uma melodia tocada uma nota por vez (monofôn
 
 Trabalho de Conclusão do **Curso Técnico em Informática** (E.E. Profa. Hilda de Souza Ferreira, Campo Grande, MS, 2019). A fundamentação e os resultados estão na [monografia](TCC%20-%20Curso%20T%C3%A9cnico.pdf).
 
-## Como funciona
+## Testar no navegador
+
+![Página mostrando a nota identificada e a sequência de notas na pauta](docs/interface.png)
+
+Baixe o arquivo [`index.html`](index.html) e abra com dois cliques no Chrome, no Edge ou no Firefox. Não precisa instalar nada. Você pode:
+
+- **gravar** pelo microfone, vendo a nota enquanto toca;
+- **enviar um áudio** em WAV, MP3 ou outro formato que o navegador abra.
+
+A página mostra a nota, a frequência, a afinação e a sequência de notas na pauta. O áudio é analisado no próprio navegador e não é enviado para nenhum servidor.
+
+A análise foi reescrita em JavaScript a partir da mesma ideia, a FFT, com um passo a mais: ela verifica se o pico encontrado é um harmônico de uma nota mais grave. Com isso, acerta nota e oitava em 14 das 15 gravações de uma nota só, contra 9 do protótipo original.
+
+## Como funciona o protótipo original
 
 ```mermaid
 flowchart LR
@@ -21,7 +34,7 @@ flowchart LR
 3. As frequências são gravadas em `frequencias.csv`, que liga as duas linguagens.
 4. O Java calcula a nota mais próxima de cada frequência, pela distância em semitons até o Lá de 440 Hz, e mostra o nome e a oitava.
 
-## Como executar
+## Como executar o protótipo original
 
 Requisitos: Python 3 e Java (JDK) 8 ou superior.
 
@@ -44,7 +57,7 @@ Saída do exemplo, uma linha por janela:
 
 A numeração das oitavas segue a monografia, em que o Lá de 440 Hz é o "Lá 5". Na notação científica, ele é o Lá 4.
 
-## Resultados
+## Resultados do protótipo original
 
 O repositório tem 15 gravações de uma nota só, com a nota e a frequência no nome do arquivo. Com janela de 0,5 s, a nota que mais aparece em cada uma foi:
 
@@ -54,9 +67,9 @@ O repositório tem 15 gravações de uma nota só, com a nota e a frequência no
 | Nota correta, uma oitava acima | 5 |
 | Nota errada | 1 |
 
-## Limitações
+## Limitações do protótipo original
 
-- **Não gera a partitura.** O protótipo mostra os nomes das notas; a integração com um editor de partituras ficou como trabalho futuro.
+- **Não gera a partitura.** Ele mostra os nomes das notas; a página do navegador desenha a altura delas na pauta, mas sem as durações.
 - **Pode errar a oitava.** Quando um harmônico soa mais forte que a nota fundamental, a FFT aponta o harmônico.
 - **Não mede a duração das notas.** Cada linha da saída é uma janela, não uma nota.
 - **Resolução depende da janela.** Com 0,5 s, a precisão é de 2 Hz, pouco para separar as notas mais graves.
@@ -73,6 +86,7 @@ O repositório tem 15 gravações de uma nota só, com a nota e a frequência no
 | `Main.java` | Inicia o reconhecimento das notas |
 | `ReadFrequency.java` | Lê o CSV |
 | `NoteFrequency.java` | Converte frequência em nota e oitava |
+| `index.html` | Página para gravar ou enviar um áudio e ver as notas |
 | `audios/` | Gravações usadas nos testes |
 
 ## Autores
