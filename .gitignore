@@ -1,0 +1,4 @@
+__pycache__/
+*.class
+frequencias.csv
+testes/saida/

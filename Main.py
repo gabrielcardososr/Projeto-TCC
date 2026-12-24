@@ -3,16 +3,12 @@ from audio import Audio
 from FrequencyAnalysis import FrequencyAnalysis
 from WriteFrequency import WriteFrequency
 
-import scipy
-import scipy.fftpack
-import numpy as np
-
-import matplotlib.pyplot as plt
+JANELA_PADRAO = 0.5 # tamanho da janela de corte em segundos
 
 class Main():
-	def __init__(self):
+	def __init__(self, filename, janela=JANELA_PADRAO):
 		# carrega áudio
-		audio = Audio(sys.argv[1])
+		audio = Audio(filename)
 		audio.load_wav()
 
 		# inicializa variáveis
@@ -20,22 +16,19 @@ class Main():
 		T = audio.T_sampling
 		x = audio.time_vector
 
-		 # tamanho da janela de corte em ms
-		t = float(sys.argv[2])
+		# o número de amostras por janela é o tempo em segundos da janela dividido pelo período de amostragem
+		n_samplings = int(janela / T)
+		if n_samplings < 2:
+			sys.exit("A janela precisa ser maior que zero, em segundos.")
 
-		time = 0.
-		n_samplings = int(t / T)
+		# áudio mais curto que a janela é analisado inteiro; a sobra do final é descartada,
+		# porque uma janela curta demais não tem resolução para identificar a nota
+		ultimo_inicio = max(audio.n_samplings - n_samplings, 0)
 
-		left = 0
-		right = n_samplings
 		frequencys = []
-		while time <= audio.secs:
-			# o número de amostras por janela é o tempo em segundos da janela dividido pelo período de amostragem
-
-			try:
-				FA = FrequencyAnalysis(signal=y[left:right], time_vector=x[left:right], period=T)
-			except:
-				FA = FrequencyAnalysis(signal=y[left:], time_vector=x[left:], period=T)
+		for left in range(0, ultimo_inicio + 1, n_samplings):
+			right = left + n_samplings
+			FA = FrequencyAnalysis(signal=y[left:right], time_vector=x[left:right], period=T)
 
 			# faz a transformada de fourier do sinal y
 			FA.fft()
@@ -43,19 +36,16 @@ class Main():
 			# plota domínio da frequência
 			#FA.plot()
 
-			max_freq = FA.max_frequency()
+			max_freq = float(FA.max_frequency())
 			frequencys.append(max_freq)
 
-			print("Frequency: {} Hz".format(max_freq))
-
-			time += t
-			left = right
-			right += n_samplings
+			print("Frequency: {:.2f} Hz".format(max_freq))
 
 		WriteFrequency(frequencys)
 
-		
-
 
 if __name__ == '__main__':
-	main = Main()
+	if len(sys.argv) not in (2, 3):
+		sys.exit("Uso: python Main.py <arquivo.wav> [janela em segundos]")
+
+	Main(sys.argv[1], float(sys.argv[2]) if len(sys.argv) == 3 else JANELA_PADRAO)

@@ -1,6 +1,4 @@
 import scipy.io.wavfile as wavfile
-import scipy
-import scipy.fftpack
 import numpy as np
 from matplotlib import pyplot as plt
 
@@ -14,17 +12,12 @@ class Audio():
 		self.signal = None # sinal amostrado
 		self.time_vector = None # array com os instantes de tempo (eixo x)
 
-	def mp3_to_wav(self):
-		# TO DO
-
-		# seria bom ver se dá pra convertar mp3 em wav, tem muitos áudios mp3 bons e uns wav bem bosta
-		pass
-
-
 	def load_wav(self):
 		self.F_sampling, signal = wavfile.read(self.filename)
 
-		self.signal = np.mean(signal, axis=1) # faz a média dos canais se o áudio for estéreo
+		if signal.ndim > 1:
+			signal = np.mean(signal, axis=1) # faz a média dos canais se o áudio for estéreo
+		self.signal = signal
 
 		self.n_samplings = self.signal.shape[0] 
 
@@ -32,7 +25,7 @@ class Audio():
 
 		self.T_sampling = 1.0/self.F_sampling
 
-		self.time_vector = scipy.arange(0, self.secs, self.T_sampling)
+		self.time_vector = np.arange(self.n_samplings) * self.T_sampling
 
 	def plot_time_domain(self):
 		plt.xlabel('Time')

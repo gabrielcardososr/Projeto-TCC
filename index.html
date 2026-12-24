@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Que nota é essa?</title>
+<meta name="description" content="Grave ou envie um áudio e veja quais notas musicais foram tocadas.">
+<style>
+:root {
+  color-scheme: light dark;
+  --fundo: #edf1f5; --folha: #ffffff; --tinta: #14213d; --suave: #51607a;
+  --linha: #b9c4d3; --acao: #1d4e89; --sobre-acao: #ffffff; --gravar: #b3261e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fundo: #0f1726; --folha: #182338; --tinta: #e8edf6; --suave: #a3b0c6;
+    --linha: #46566f; --acao: #9cc3f5; --sobre-acao: #0f1726; --gravar: #ff8f85;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--fundo); color: var(--tinta); font: 1.0625rem/1.55 system-ui, "Segoe UI", sans-serif; }
+body.soltar { outline: 4px dashed var(--acao); outline-offset: -12px; }
+main { max-width: 46rem; margin: 0 auto; padding: clamp(1.75rem, 6vw, 4rem) 1.25rem 3rem; }
+h1 { font-size: clamp(2.1rem, 7vw, 3.25rem); line-height: 1.08; letter-spacing: -.02em; margin: 0 0 .75rem; text-wrap: balance; }
+h2 { font-size: 1.15rem; margin: 0; }
+p { margin: 0; }
+.intro { color: var(--suave); max-width: 36rem; }
+.acoes { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1.75rem 0 .9rem; }
+.botao { font: inherit; font-weight: 600; min-height: 3rem; padding: .65rem 1.4rem; border-radius: .5rem; border: 2px solid var(--acao); cursor: pointer; display: inline-flex; align-items: center; }
+button.botao { background: var(--acao); color: var(--sobre-acao); }
+button.gravando { background: var(--gravar); border-color: var(--gravar); }
+button:disabled { opacity: .6; cursor: default; }
+label.botao { color: var(--acao); }
+label:has(:disabled) { opacity: .5; cursor: default; }
+label input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+button:focus-visible, label:focus-within, #pauta:focus-visible { outline: 3px solid var(--tinta); outline-offset: 3px; }
+#aviso { min-height: 1.6em; color: var(--suave); overflow-wrap: anywhere; }
+#aviso.erro { color: var(--gravar); }
+#resultado, #sequencia { background: var(--folha); border-radius: .75rem; padding: 1.5rem; margin-top: 1rem; }
+#rotulo-nota, #clave { color: var(--suave); }
+#clave { white-space: nowrap; }
+#nota { font-size: clamp(4rem, 19vw, 7.5rem); font-weight: 700; line-height: 1.05; letter-spacing: -.03em; }
+.cabeca-secao { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+#pauta { overflow-x: auto; margin: .5rem 0 1.25rem; }
+#pauta svg { display: block; width: 100%; }
+#pauta .linha { stroke: var(--linha); stroke-width: 1.5; }
+#pauta .cabeca { fill: var(--tinta); }
+#pauta .sustenido { fill: var(--tinta); font-size: 20px; }
+#pauta .rotulo { fill: var(--suave); font-size: 13px; text-anchor: middle; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: .45rem 0 .45rem .5rem; border-top: 1px solid var(--linha); }
+th { font-weight: 600; color: var(--suave); border-top: 0; }
+th:first-child, td:first-child { text-align: left; padding-left: 0; }
+audio { width: 100%; margin-top: .75rem; }
+footer { margin-top: 2.5rem; color: var(--suave); font-size: .95rem; display: grid; gap: .6rem; }
+a { color: var(--acao); }
+@media (max-width: 26rem) { .botao { width: 100%; justify-content: center; } #resultado, #sequencia { padding: 1.1rem; } table { font-size: .95rem; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Que nota é essa?</h1>
+  <p class="intro">Toque ou cante uma nota por vez. Grave agora ou envie um áudio para ver as notas na pauta.</p>
+
+  <div class="acoes">
+    <button class="botao" id="gravar" type="button">Gravar</button>
+    <label class="botao">Enviar áudio<input id="arquivo" type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac"></label>
+  </div>
+  <p id="aviso" role="status"></p>
+  <audio id="tocador" controls hidden></audio>
+
+  <section id="resultado" hidden>
+    <p id="rotulo-nota"></p>
+    <p id="nota"></p>
+    <p id="detalhe"></p>
+  </section>
+
+  <section id="sequencia" hidden>
+    <div class="cabeca-secao"><h2>Notas em sequência</h2><span id="clave"></span></div>
+    <div id="pauta" tabindex="0"></div>
+    <table>
+      <thead><tr><th>Nota</th><th>Frequência</th><th>Início</th><th>Duração</th></tr></thead>
+      <tbody id="linhas"></tbody>
+    </table>
+  </section>
+
+  <footer>
+    <p>O áudio é analisado no seu navegador e não é enviado para nenhum servidor. A pauta mostra a altura das notas, não a duração.</p>
+    <p>As oitavas seguem a numeração da monografia, em que o Lá de 440 Hz é o Lá 5.</p>
+    <p>Feito por Gabriel Cardoso, com base no TCC de 2019 escrito com Alexandre Bittencourt Jordão Filho. <a href="https://github.com/gabrielcardososr/Projeto-TCC">Código e monografia no GitHub</a></p>
+  </footer>
+</main>
+<script>
+const NOTAS = ["Dó", "Dó#", "Ré", "Ré#", "Mi", "Fá", "Fá#", "Sol", "Sol#", "Lá", "Lá#", "Si"];
+const FREQUENCIA_LA = 440;
+const NUMERO_LA = 69;
+const PRIMEIRA_NOTA = 23;
+const ULTIMA_NOTA = 96;
+
+const JANELA = 0.25;          // segundos analisados por vez
+const PASSO = 0.125;          // avanço entre uma janela e outra
+const TAMANHO_FFT = 32768;    // a janela é completada com zeros até este tamanho
+const VOLUME_MINIMO = 0.004;  // abaixo disso, é silêncio
+
+// FFT radix-2 no próprio lugar
+function fft(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      [re[i], re[j]] = [re[j], re[i]];
+      [im[i], im[j]] = [im[j], im[i]];
+    }
+  }
+  for (let tam = 2; tam <= n; tam <<= 1) {
+    const meio = tam >> 1;
+    const ang = -2 * Math.PI / tam;
+    for (let k = 0; k < meio; k++) {
+      const c = Math.cos(ang * k), s = Math.sin(ang * k);
+      for (let i = k; i < n; i += tam) {
+        const b = i + meio;
+        const x = re[b] * c - im[b] * s;
+        const y = re[b] * s + im[b] * c;
+        re[b] = re[i] - x; im[b] = im[i] - y;
+        re[i] += x; im[i] += y;
+      }
+    }
+  }
+}
+
+function volume(sinal) {
+  let soma = 0;
+  for (const v of sinal) soma += v * v;
+  return Math.sqrt(soma / sinal.length);
+}
+
+// Retorna a frequência da nota tocada em um trecho de áudio, ou null.
+function frequenciaDaNota(sinal, taxa) {
+  const n = Math.min(sinal.length, TAMANHO_FFT);
+  const re = new Float64Array(TAMANHO_FFT);
+  const im = new Float64Array(TAMANHO_FFT);
+  // a janela de Hann suaviza as bordas do trecho e deixa os picos mais nítidos
+  for (let i = 0; i < n; i++) re[i] = sinal[i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1)));
+  fft(re, im);
+
+  const hz = taxa / TAMANHO_FFT;
+  const amp = i => Math.hypot(re[i], im[i]);
+  const picoPerto = f => {
+    const folga = Math.max(1, Math.round(f * 0.015 / hz));
+    const centro = Math.round(f / hz);
+    let maior = 0;
+    for (let i = Math.max(1, centro - folga); i <= centro + folga && i < TAMANHO_FFT / 2; i++) maior = Math.max(maior, amp(i));
+    return maior;
+  };
+
+  // frequência de maior amplitude, como no Python
+  let pico = 0, maior = 0;
+  for (let i = Math.ceil(30 / hz); i < Math.min(TAMANHO_FFT / 2 - 1, 4200 / hz); i++) {
+    const a = amp(i);
+    if (a > maior) { maior = a; pico = i; }
+  }
+  if (!pico) return null;
+  const a = amp(pico - 1), b = amp(pico), c = amp(pico + 1);
+  const dominante = (pico + (a - c) / (2 * (a - 2 * b + c) || 1)) * hz;
+
+  // O pico pode ser um harmônico da nota. Testa se ele é 2, 3, 4 ou 5 vezes uma nota
+  // mais grave e fica com a que melhor explica todos os picos juntos.
+  let melhor = dominante, melhorSoma = 0;
+  for (let div = 1; div <= 5; div++) {
+    const f = dominante / div;
+    if (f < 30) break;
+    let soma = 0;
+    for (let h = 1; h <= 10; h++) soma += picoPerto(f * h) * Math.pow(0.84, h - 1);
+    if (div > 1 && picoPerto(f) < maior * 0.02) continue; // a nota mais grave precisa existir no som
+    if (soma > melhorSoma) { melhorSoma = soma; melhor = f; }
+  }
+  return melhor;
+}
+
+function numeroDaNota(frequencia) {
+  return Math.round(NUMERO_LA + 12 * Math.log2(frequencia / FREQUENCIA_LA));
+}
+
+function mediana(valores) {
+  const v = [...valores].sort((x, y) => x - y);
+  return v[v.length >> 1];
+}
+
+// Percorre o áudio e devolve as notas em sequência: { numero, inicio, fim, frequencia }.
+function analisa(sinal, taxa) {
+  const tam = Math.min(Math.round(JANELA * taxa), sinal.length);
+  const passo = Math.round(PASSO * taxa);
+  const janelas = [];
+  for (let i = 0; i + tam <= sinal.length; i += passo) {
+    const trecho = sinal.subarray(i, i + tam);
+    janelas.push({ tempo: i / taxa, trecho, volume: volume(trecho) });
+  }
+  // trechos muito mais baixos que o resto da gravação são ruído de fundo
+  const corte = Math.max(VOLUME_MINIMO, 0.1 * janelas.reduce((m, j) => Math.max(m, j.volume), 0));
+
+  let notas = [];
+  let atual = null;
+  for (const j of janelas) {
+    const f = j.volume < corte ? null : frequenciaDaNota(j.trecho, taxa);
+    const numero = f ? numeroDaNota(f) : null;
+    if (numero === null || numero < PRIMEIRA_NOTA || numero > ULTIMA_NOTA) { atual = null; continue; }
+    if (atual && atual.numero === numero) {
+      atual.fim = j.tempo + PASSO;
+      atual.frequencias.push(f);
+    } else {
+      atual = { numero, inicio: j.tempo, fim: j.tempo + PASSO, frequencias: [f] };
+      notas.push(atual);
+    }
+  }
+
+  // uma janela isolada costuma ser a passagem de uma nota para outra
+  if (janelas.length > 2) notas = notas.filter(n => n.frequencias.length > 1);
+  const juntas = [];
+  for (const n of notas) {
+    const ant = juntas[juntas.length - 1];
+    if (ant && ant.numero === n.numero && n.inicio - ant.fim <= PASSO * 1.5) {
+      ant.fim = n.fim;
+      ant.frequencias.push(...n.frequencias);
+    } else juntas.push(n);
+  }
+  return juntas.map(n => ({ numero: n.numero, inicio: n.inicio, fim: n.fim, frequencia: mediana(n.frequencias) }));
+}
+
+function notaPrincipal(notas) {
+  const total = new Map();
+  for (const n of notas) total.set(n.numero, (total.get(n.numero) || 0) + n.fim - n.inicio);
+  const numero = [...total].sort((x, y) => y[1] - x[1])[0][0];
+  const iguais = notas.filter(n => n.numero === numero);
+  return { numero, frequencia: mediana(iguais.map(n => n.frequencia)) };
+}
+
+const $ = id => document.getElementById(id);
+const LIMITE_GRAVACAO = 60;      // segundos
+const LIMITE_ARQUIVO = 10 * 60;  // segundos
+const num = (v, casas = 1) => v.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
+const nomeDaNota = n => NOTAS[n % 12] + " " + Math.floor(n / 12);
+const nomeInternacional = n => ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"][n % 12] + (Math.floor(n / 12) - 1);
+
+let contexto;
+let gravacao = null;
+let enderecoAudio = null;
+let pedido = 0;
+
+function audioContext() {
+  contexto = contexto || new (window.AudioContext || window.webkitAudioContext)();
+  if (contexto.state === "suspended") contexto.resume();
+  return contexto;
+}
+
+function aviso(texto, erro) {
+  $("aviso").textContent = texto || "";
+  $("aviso").classList.toggle("erro", !!erro);
+}
+
+function desvio(numero, frequencia) {
+  const cents = Math.round(1200 * Math.log2(frequencia / (FREQUENCIA_LA * Math.pow(2, (numero - NUMERO_LA) / 12))));
+  if (Math.abs(cents) <= 5) return "afinada";
+  return Math.abs(cents) + " cents " + (cents > 0 ? "acima" : "abaixo");
+}
+
+function mostraNota(numero, frequencia) {
+  $("nota").textContent = nomeDaNota(numero);
+  $("detalhe").textContent = num(frequencia) + " Hz, " + desvio(numero, frequencia) + ". Na notação internacional, " + nomeInternacional(numero) + ".";
+}
+
+// Desenha as notas na pauta. As figuras não indicam duração.
+function desenhaPauta(notas) {
+  const passos = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
+  const grau = n => (Math.floor(n / 12) - 1) * 7 + passos[n % 12];
+  const sol = mediana(notas.map(n => n.numero)) >= 60;
+  const base = sol ? 30 : 18; // linha de baixo: Mi na clave de Sol, Sol na clave de Fá
+  const graus = notas.map(n => grau(n.numero) - base);
+  const topo = Math.max(8, ...graus) * 6 + 30;
+  const fundo = Math.min(0, ...graus) * 6 - 44;
+  const y = g => topo - g * 6;
+  const largura = 60 + notas.length * 62;
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  const add = (tipo, atr, texto) => {
+    const e = document.createElementNS(NS, tipo);
+    for (const k in atr) e.setAttribute(k, atr[k]);
+    if (texto) e.textContent = texto;
+    svg.appendChild(e);
+  };
+  svg.style.minWidth = largura + "px";
+  svg.setAttribute("height", topo - fundo);
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "Notas na pauta, em clave de " + (sol ? "Sol" : "Fá") + ": " + notas.map(n => nomeDaNota(n.numero)).join(", "));
+  for (let g = 0; g <= 8; g += 2) add("line", { x1: 0, x2: "100%", y1: y(g), y2: y(g), class: "linha" });
+  notas.forEach((n, i) => {
+    const g = graus[i], x = 50 + i * 62;
+    for (let s = -2; s >= g; s -= 2) add("line", { x1: x - 14, x2: x + 14, y1: y(s), y2: y(s), class: "linha" });
+    for (let s = 10; s <= g; s += 2) add("line", { x1: x - 14, x2: x + 14, y1: y(s), y2: y(s), class: "linha" });
+    add("ellipse", { cx: x, cy: y(g), rx: 8, ry: 5.4, transform: `rotate(-18 ${x} ${y(g)})`, class: "cabeca" });
+    if (NOTAS[n.numero % 12].includes("#")) add("text", { x: x - 23, y: y(g) + 6, class: "sustenido" }, "♯");
+    add("text", { x, y: topo - fundo - 8, class: "rotulo" }, nomeDaNota(n.numero));
+  });
+  $("pauta").replaceChildren(svg);
+  $("clave").textContent = "Clave de " + (sol ? "Sol" : "Fá");
+}
+
+function mostraResultado(notas) {
+  $("resultado").hidden = false;
+  $("rotulo-nota").textContent = notas.length > 1 ? "Nota que mais soou" : "Nota identificada";
+  const p = notaPrincipal(notas);
+  mostraNota(p.numero, p.frequencia);
+  desenhaPauta(notas);
+  $("linhas").replaceChildren(...notas.map(n => {
+    const tr = document.createElement("tr");
+    for (const t of [nomeDaNota(n.numero), num(n.frequencia) + " Hz", num(n.inicio) + " s", num(n.fim - n.inicio) + " s"]) {
+      const td = document.createElement("td");
+      td.textContent = t;
+      tr.appendChild(td);
+    }
+    return tr;
+  }));
+  $("sequencia").hidden = false;
+}
+
+function limpaResultado() {
+  $("resultado").hidden = true;
+  $("sequencia").hidden = true;
+  $("tocador").hidden = true;
+  $("tocador").removeAttribute("src");
+  if (enderecoAudio) URL.revokeObjectURL(enderecoAudio);
+  enderecoAudio = null;
+}
+
+async function analisaAudio(blob, nome) {
+  const meu = ++pedido;
+  limpaResultado();
+  aviso("Analisando " + nome + "…");
+  let audio;
+  try {
+    audio = await audioContext().decodeAudioData(await blob.arrayBuffer());
+  } catch (e) {
+    if (meu === pedido) aviso("Não consegui abrir " + nome + ". Tente um arquivo WAV, MP3 ou M4A.", true);
+    return;
+  }
+  if (meu !== pedido) return;
+  if (audio.duration > LIMITE_ARQUIVO) return aviso("O áudio tem mais de 10 minutos. Use um trecho menor.", true);
+
+  // junta os canais em um só
+  const sinal = new Float32Array(audio.length);
+  for (let c = 0; c < audio.numberOfChannels; c++) {
+    const canal = audio.getChannelData(c);
+    for (let i = 0; i < sinal.length; i++) sinal[i] += canal[i] / audio.numberOfChannels;
+  }
+  await new Promise(r => setTimeout(r, 30)); // deixa o aviso aparecer antes do cálculo
+  if (meu !== pedido) return;
+  const notas = analisa(sinal, audio.sampleRate);
+
+  enderecoAudio = URL.createObjectURL(blob);
+  $("tocador").src = enderecoAudio;
+  $("tocador").hidden = false;
+  if (!notas.length) return aviso("Não identifiquei nenhuma nota em " + nome + ". Toque mais perto do microfone, uma nota por vez.", true);
+  aviso("Resultado de " + nome + ".");
+  mostraResultado(notas);
+}
+
+async function comecaGravacao() {
+  if (!navigator.mediaDevices || !window.MediaRecorder) {
+    return aviso("Este navegador não permite gravar por aqui. Abra a página no Chrome, no Edge ou no Firefox, ou envie um arquivo.", true);
+  }
+  $("gravar").disabled = true;
+  $("arquivo").disabled = true;
+  pedido++;
+  let entrada;
+  try {
+    const ctx = audioContext();
+    // os filtros de voz do navegador atrapalham a leitura de instrumentos
+    entrada = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    limpaResultado();
+    const analisador = ctx.createAnalyser();
+    analisador.fftSize = 16384;
+    const fonte = ctx.createMediaStreamSource(entrada);
+    fonte.connect(analisador);
+    const gravador = new MediaRecorder(entrada);
+    const partes = [];
+    gravador.ondataavailable = e => partes.push(e.data);
+    gravador.onstop = () => {
+      clearInterval(gravacao.relogio);
+      fonte.disconnect();
+      entrada.getTracks().forEach(t => t.stop());
+      gravacao = null;
+      $("gravar").textContent = "Gravar";
+      $("gravar").classList.remove("gravando");
+      $("arquivo").disabled = false;
+      analisaAudio(new Blob(partes, { type: gravador.mimeType }), "sua gravação");
+    };
+    gravador.start();
+    const inicio = Date.now();
+    const amostras = new Float32Array(analisador.fftSize);
+    const relogio = setInterval(() => {
+      const seg = (Date.now() - inicio) / 1000;
+      if (seg >= LIMITE_GRAVACAO) return paraGravacao();
+      aviso("Gravando, " + Math.floor(seg) + " s. Toque uma nota por vez.");
+      analisador.getFloatTimeDomainData(amostras);
+      const trecho = amostras.subarray(-Math.min(amostras.length, Math.round(JANELA * ctx.sampleRate)));
+      const f = volume(trecho) < VOLUME_MINIMO ? null : frequenciaDaNota(trecho, ctx.sampleRate);
+      const n = f ? numeroDaNota(f) : 0;
+      if (n >= PRIMEIRA_NOTA && n <= ULTIMA_NOTA) mostraNota(n, f);
+    }, 150);
+    gravacao = { gravador, relogio };
+    $("gravar").textContent = "Parar e analisar";
+    $("gravar").classList.add("gravando");
+    $("rotulo-nota").textContent = "Ouvindo agora";
+    $("nota").textContent = "…";
+    $("detalhe").textContent = "Esperando uma nota.";
+    $("resultado").hidden = false;
+  } catch (e) {
+    if (entrada) entrada.getTracks().forEach(t => t.stop());
+    $("arquivo").disabled = false;
+    aviso(e.name === "NotFoundError"
+      ? "Não encontrei um microfone. Conecte um ou envie um arquivo."
+      : "Não consegui usar o microfone. Libere o acesso nas permissões do navegador e tente de novo.", true);
+  }
+  $("gravar").disabled = false;
+}
+
+function paraGravacao() {
+  if (gravacao && gravacao.gravador.state !== "inactive") gravacao.gravador.stop();
+}
+
+$("gravar").addEventListener("click", () => gravacao ? paraGravacao() : comecaGravacao());
+$("arquivo").addEventListener("change", e => {
+  const f = e.target.files[0];
+  if (f) analisaAudio(f, f.name);
+  e.target.value = "";
+});
+addEventListener("dragover", e => { e.preventDefault(); document.body.classList.add("soltar"); });
+addEventListener("dragleave", e => { if (!e.relatedTarget) document.body.classList.remove("soltar"); });
+addEventListener("drop", e => {
+  e.preventDefault();
+  document.body.classList.remove("soltar");
+  const f = e.dataTransfer.files[0];
+  if (f && !gravacao && !$("arquivo").disabled) analisaAudio(f, f.name);
+});
+</script>
+</body>
+</html>
