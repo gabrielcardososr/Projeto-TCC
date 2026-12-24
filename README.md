@@ -4,7 +4,7 @@
 
 Protótipo que lê a gravação de uma melodia tocada uma nota por vez (monofônica) e identifica as notas usando a **Transformada Rápida de Fourier (FFT)**. É o primeiro passo para transcrever música em partitura automaticamente.
 
-Trabalho de Conclusão do **Curso Técnico em Informática** (E.E. Profa. Hilda de Souza Ferreira, Campo Grande, MS, 2019). A [monografia](TCC%20-%20Curso%20T%C3%A9cnico.pdf) está em edição revisada de 2026, com a interface no navegador e os novos resultados.
+Trabalho de Conclusão do **Curso Técnico em Informática** (E.E. Profa. Hilda de Souza Ferreira, Campo Grande, MS, 2019). A [monografia](TCC%20-%20Curso%20T%C3%A9cnico.pdf) está em edição revisada, com a interface no navegador, os novos resultados e a comparação com trabalhos semelhantes.
 
 ## Testar no navegador
 
